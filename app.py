@@ -105,6 +105,8 @@ def apply_env(cfg):
         ctrl["source"] = os.environ["CONTROL_SOURCE"]
     if os.environ.get("PWM_PATHS"):
         ctrl["pwm_paths"] = [p.strip() for p in os.environ["PWM_PATHS"].split(",") if p.strip()]
+    if os.environ.get("PWM_SET_ENABLE"):
+        ctrl["pwm_set_enable"] = env_flag("PWM_SET_ENABLE")
     return cfg
 
 
