@@ -69,25 +69,43 @@ class MonitorOnly(BaseBackend):
 class PWMFan(BaseBackend):
     name = "pwm"
 
-    def __init__(self, paths, pwm_min=40, pwm_max=255):
+    def __init__(self, paths, pwm_min=40, pwm_max=255, set_enable=False):
         self.paths = [str(p) for p in paths]
         self.pwm_min = int(pwm_min)
         self.pwm_max = max(int(pwm_max), self.pwm_min + 1)
+        # Opt-in: DSM's scemd resets pwm*_enable to auto (5) when no other daemon
+        # holds manual mode, which silently overrides pwm writes.
+        self.set_enable = bool(set_enable)
 
     def describe(self):
-        return "PWM 精确调速：%s" % ", ".join(self.paths)
+        suffix = "（强制手动模式）" if self.set_enable else ""
+        return "PWM 精确调速：%s%s" % (", ".join(self.paths), suffix)
 
     def _pwm_value(self, pct):
         return max(0, min(255, round(self.pwm_min + (self.pwm_max - self.pwm_min) * pct / 100.0)))
+
+    @staticmethod
+    def _enable_path(path):
+        p = Path(path)
+        idx = re.search(r"(\d+)$", p.name)
+        if not idx:
+            return None
+        return p.with_name(p.name.rstrip("0123456789") + idx.group(1) + "_enable")
 
     def set_pct(self, pct):
         val = self._pwm_value(float(pct))
         errors = []
         for path in self.paths:
             try:
-                # Do not touch pwm*_enable: on DSM, scemd watches it and may force
-                # all fans to full speed if it sees an unexpected mode change.
-                Path(path).write_text("%d\n" % val, encoding="ascii")
+                p = Path(path)
+                if self.set_enable:
+                    enable = self._enable_path(path)
+                    if enable and enable.exists() and probe.read_int(str(enable)) != 1:
+                        enable.write_text("1\n", encoding="ascii")
+                p.write_text("%d\n" % val, encoding="ascii")
+                actual = probe.read_int(path)
+                if actual is not None and actual != val:
+                    errors.append("%s: 写入 %d 但读回 %d（可能被系统覆写）" % (path, val, actual))
             except OSError as e:
                 errors.append("%s: %s" % (path, e))
         if errors:
@@ -170,12 +188,12 @@ def select_backend(config, report=None):
     if choice == "monitor_only":
         return MonitorOnly()
     if choice == "pwm":
-        return PWMFan(pwms, ctrl.get("pwm_min", 40), ctrl.get("pwm_max", 255)) if pwms else MonitorOnly()
+        return PWMFan(pwms, ctrl.get("pwm_min", 40), ctrl.get("pwm_max", 255), ctrl.get("pwm_set_enable", False)) if pwms else MonitorOnly()
     if choice == "dsm_mode":
         return DSMModeFan(ctrl.get("mode_thresholds"), ctrl.get("dsm_mode_command", ""), ctrl.get("allow_system_conf_edit", False))
     # auto
     if pwms and all(probe.os.access(p, probe.os.W_OK) for p in pwms):
-        return PWMFan(pwms, ctrl.get("pwm_min", 40), ctrl.get("pwm_max", 255))
+        return PWMFan(pwms, ctrl.get("pwm_min", 40), ctrl.get("pwm_max", 255), ctrl.get("pwm_set_enable", False))
     return DSMModeFan(ctrl.get("mode_thresholds"), ctrl.get("dsm_mode_command", ""), ctrl.get("allow_system_conf_edit", False))
 
 
