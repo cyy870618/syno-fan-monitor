@@ -40,7 +40,9 @@ sudo docker compose up -d --build
 
 访问：`http://<NAS_IP>:8788?token=<你设置的token>`（浏览器会记住 token）。
 
-如需 DSM 原生遥测，取消 `docker-compose.yml` 中 `SYNO_COLLECTOR` 及对应挂载的注释（DSM 7 支持，部分机型返回空时自动回退到 sysfs / smartctl）。
+温度采集默认走 `/sys/class/hwmon` + `smartctl`（自动识别 `/dev/sd*` 与群晖 `/dev/sata*`）。部分机型的 DSM 原生采集器 `synouserdata_hw_monitor` 依赖宿主机动态库，容器内无法直接运行，此时自动使用 hwmon / SMART 数据，不影响监控与调速。
+
+PWM 控制仅写 `pwm*` 值，不改动 `pwm*_enable`：DSM 的 `scemd` 可能管理部分通道，擅自切模式会触发全速保护。部署前请在「硬件探测」页确认哪一路处于手动模式，并通过 `PWM_PATHS` 仅指定该路。
 
 ## 部署方式二：原生 Python 3
 

@@ -145,18 +145,31 @@ def parse_smart_temp(output):
     return model, temp
 
 
+def disk_devices():
+    """Whole-disk devices. Synology uses /dev/sataN, generic Linux uses /dev/sdX."""
+    found = []
+    for pat in ("/dev/sd[a-z]", "/dev/hd[a-z]", "/dev/sata[0-9]*"):
+        for dev in glob.glob(pat):
+            if re.search(r"p\d+$", dev):
+                continue
+            found.append(dev)
+    return sorted(set(found))
+
+
 def probe_disks(smartctl):
     disks = []
     if not smartctl:
         return disks
-    devices = sorted(glob.glob("/dev/sd[a-z]")) + sorted(glob.glob("/dev/hd[a-z]"))
-    for dev in devices:
+    for dev in disk_devices():
         model, temp, mode, err = None, None, None, None
         for args in (["-A", "-d", "sat", dev], ["-A", dev]):
             rc, out, e = run([smartctl] + args, timeout=4)
             if rc == 0 and out:
-                model, temp = parse_smart_temp(out)
-                mode = args[1] if "-d" in args else "auto"
+                _, temp = parse_smart_temp(out)
+                mode = args[2] if "-d" in args else "auto"
+                rc_i, out_i, _ = run([smartctl, "-i"] + (["-d", mode] if mode != "auto" else []) + [dev], timeout=3)
+                if rc_i == 0 and out_i:
+                    model, _ = parse_smart_temp(out_i)
                 break
             err = e or "exit %s" % rc
         disks.append({"device": dev, "model": model, "temp": temp, "smart_mode": mode, "error": err if temp is None else None})

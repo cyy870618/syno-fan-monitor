@@ -75,16 +75,25 @@ def _syno_telemetry():
 
 
 def _hwmon_temps(chips):
-    cpu, system = [], []
+    """Pick real CPU/system sensors; ignore unused AUXTIN pins reporting bogus values."""
+    cpu, system, fallback = [], [], []
     for chip in chips:
         name = (chip.get("name") or "").lower()
         for t in chip.get("temps", []):
             val = t["celsius"]
-            if 0 < val < 120:
-                if any(k in name for k in ("coretemp", "k10temp", "cpu")) or (t.get("label") or "").lower().startswith(("core", "package", "tctl", "tdie")):
-                    cpu.append(val)
-                else:
-                    system.append(val)
+            label = (t.get("label") or "").upper()
+            if not (0 < val < 95):
+                continue
+            if "AUXTIN" in label:
+                continue
+            if any(k in name for k in ("coretemp", "k10temp")) or label.startswith(("CORE", "PACKAGE", "TCTL", "TDIE", "CPUTIN")):
+                cpu.append(val)
+            elif label.startswith(("SYSTIN", "SYSTEM", "BOARD", "PCH_CHIP")):
+                system.append(val)
+            else:
+                fallback.append(val)
+    if not system and fallback:
+        system = [min(fallback)]
     return (max(cpu) if cpu else None, max(system) if system else None)
 
 
@@ -109,9 +118,12 @@ def _fan_rpm(telemetry, chips):
 def collect(disk_reader=None):
     telemetry = _syno_telemetry()
     chips = probe.probe_hwmon()
-    cpu = telemetry.get("cpu_temperature")
-    if isinstance(cpu, (int, float)) and 0 < cpu < 120:
-        cpu = round(float(cpu), 1)
+    cpu_raw = telemetry.get("cpu_temperature")
+    if isinstance(cpu_raw, (list, tuple)):
+        cpu_vals = [float(v) for v in cpu_raw if isinstance(v, (int, float)) and 0 < v < 120]
+        cpu = round(max(cpu_vals), 1) if cpu_vals else None
+    elif isinstance(cpu_raw, (int, float)) and 0 < cpu_raw < 120:
+        cpu = round(float(cpu_raw), 1)
     else:
         cpu = None
     hw_cpu, hw_sys = _hwmon_temps(chips)

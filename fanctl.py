@@ -85,12 +85,9 @@ class PWMFan(BaseBackend):
         errors = []
         for path in self.paths:
             try:
-                p = Path(path)
-                idx = re.search(r"(\d+)$", p.name)
-                enable = p.with_name(p.name.rstrip("0123456789") + idx.group(1) + "_enable") if idx else None
-                if enable and enable.exists():
-                    enable.write_text("1\n", encoding="ascii")
-                p.write_text("%d\n" % val, encoding="ascii")
+                # Do not touch pwm*_enable: on DSM, scemd watches it and may force
+                # all fans to full speed if it sees an unexpected mode change.
+                Path(path).write_text("%d\n" % val, encoding="ascii")
             except OSError as e:
                 errors.append("%s: %s" % (path, e))
         if errors:

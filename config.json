@@ -10,25 +10,25 @@
     "backend": "auto",
     "source": "max",
     "pwm_paths": [],
-    "pwm_min": 40,
+    "pwm_min": 70,
     "pwm_max": 255,
     "hysteresis_c": 2.0,
     "min_hold_sec": 30,
     "curve": [
       {
         "temp": 35,
-        "pct": 25
+        "pct": 20
       },
       {
-        "temp": 45,
-        "pct": 40
-      },
-      {
-        "temp": 55,
-        "pct": 65
+        "temp": 50,
+        "pct": 35
       },
       {
         "temp": 65,
+        "pct": 50
+      },
+      {
+        "temp": 80,
         "pct": 100
       }
     ],
