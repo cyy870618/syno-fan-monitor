@@ -1,6 +1,6 @@
 # syno-fan-monitor
 
-<p align="center"><img src="assets/logo.svg" width="96" alt="syno-fan-monitor logo"></p>
+<p align="center"><img src="assets/logo.png" width="96" alt="syno-fan-monitor logo"></p>
 
 <p align="center"><a href="https://cyy870618.github.io/syno-fan-monitor/preview-demo.html">界面预览（模拟数据）</a> · <a href="https://cyy870618.github.io/syno-fan-monitor/assets/logo-preview.html">Logo 预览</a></p>
 
