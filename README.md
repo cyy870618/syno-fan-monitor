@@ -48,7 +48,7 @@ sudo docker compose up -d
 
 温度采集默认走 `/sys/class/hwmon` + `smartctl`（自动识别 `/dev/sd*` 与群晖 `/dev/sata*`）。部分机型的 DSM 原生采集器 `synouserdata_hw_monitor` 依赖宿主机动态库，容器内无法直接运行，此时自动使用 hwmon / SMART 数据，不影响监控与调速。
 
-PWM 控制仅写 `pwm*` 值，不改动 `pwm*_enable`：DSM 的 `scemd` 可能管理部分通道，擅自切模式会触发全速保护。部署前请在「硬件探测」页确认哪一路处于手动模式，并通过 `PWM_PATHS` 仅指定该路。
+PWM 控制默认仅写 `pwm*` 值，不改动 `pwm*_enable`：DSM 的 `scemd` 可能管理部分通道，擅自切模式会触发全速保护。若停止其他风扇守护进程后 `scemd` 把 `pwm*_enable` 收回自动（5）并覆写占空比，可对明确指定的通道开启 `PWM_SET_ENABLE=1`（或 `control.pwm_set_enable: true`），程序会在写 PWM 前把该路 `pwm*_enable` 设为 1 并校验读回值。务必只把实际风扇通道填入 `PWM_PATHS`，不要包含 `pwm1` 等由 DSM 管理的 CPU 风扇。
 
 ## 部署方式二：原生 Python 3
 
@@ -85,6 +85,7 @@ sudo sh /volume1/docker/syno-fan-monitor/start.sh          # start|stop|restart|
 | `control.source` | `max` | 控制温度来源：`max`（综合最高）/ `cpu` / `disk` |
 | `control.pwm_paths` | `[]` | 手动指定 PWM 文件路径，留空则自动探测 |
 | `control.pwm_min` / `pwm_max` | `40` / `255` | PWM 占空比映射范围 |
+| `control.pwm_set_enable` | `false` | 写 PWM 前将指定通道 `pwm*_enable` 设为 1（手动模式），并校验读回值 |
 | `control.curve` | `35→20, 50→35, 65→50, 80→100` | 温度(℃) → 风扇(%) 折线控制点 |
 | `control.hysteresis_c` | `2.0` | 迟滞温度，防止频繁调速 |
 | `control.min_hold_sec` | `30` | 最小切换间隔；达到曲线最高温度时忽略 |
@@ -92,7 +93,7 @@ sudo sh /volume1/docker/syno-fan-monitor/start.sh          # start|stop|restart|
 | `control.allow_system_conf_edit` | `false` | 是否允许改写 `/etc/synoinfo.conf` |
 | `alerts.*_warn_c` / `*_crit_c` | CPU `70/85`，硬盘 `45/55` | 告警阈值 |
 
-Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOKEN`、`WEB_NO_AUTH`、`INTERVAL_SEC`、`CONTROL_BACKEND`、`CONTROL_SOURCE`、`PWM_PATHS`（逗号分隔）、`SYNOINFO`、`SYNO_COLLECTOR`、`HWMON_ROOT`、`RPM_JSON`。其中 `WEB_TOKEN` 仅内存生效，不写回 `config.json`；`WEB_NO_AUTH=1` 时清空 token 并关闭鉴权。
+Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOKEN`、`WEB_NO_AUTH`、`INTERVAL_SEC`、`CONTROL_BACKEND`、`CONTROL_SOURCE`、`PWM_PATHS`（逗号分隔）、`PWM_SET_ENABLE`、`SYNOINFO`、`SYNO_COLLECTOR`、`HWMON_ROOT`、`RPM_JSON`。其中 `WEB_TOKEN` 仅内存生效，不写回 `config.json`；`WEB_NO_AUTH=1` 时清空 token 并关闭鉴权。
 
 ## HTTP API
 
