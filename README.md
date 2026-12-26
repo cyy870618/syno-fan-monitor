@@ -40,6 +40,8 @@ sudo docker compose up -d
 
 若需修改源码后本地构建：在 compose 中注释 `image` 行、取消 `build: .` 注释，并执行 `sudo docker compose up -d --build`。
 
+**镜像版本**：除 `latest` 外，每次 push `main` 生成 `sha-<commit>`，每次推送 `v*.*.*` git tag 自动生成 `v1.0.1` / `1.0.1` 等语义化版本标签。生产环境可固定版本，如 `image: ghcr.io/cyy870618/syno-fan-monitor:v1.0.1`；升级时改标签并执行 `sudo docker compose pull && sudo docker compose up -d`。
+
 访问：`http://<NAS_IP>:8788?token=<你设置的token>`（浏览器会记住 token）。
 
 **免 token 访问**：在 `docker-compose.yml` 中设 `WEB_TOKEN: ""` 且增加 `WEB_NO_AUTH: "1"`，重建容器后直接访问 `http://<NAS_IP>:8788`。仅限可信局域网——任何人都能改风扇与配置；未设 `WEB_NO_AUTH=1` 且 token 为空时程序会拒绝启动。
