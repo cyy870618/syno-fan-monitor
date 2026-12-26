@@ -23,7 +23,7 @@
 - 温控策略：温度→占空比折线插值、迟滞防抖、最小切换间隔、超温立即提档、手动/自动切换
 - Web 仪表盘：实时卡片、温度与风扇目标趋势图、硬盘列表、告警、温控曲线可视化编辑、控制设置、探测报告、运行日志
 - 数据持久化：历史采样与日志保存在 `data/`，配置热更新无需重启
-- 访问安全：默认仅监听 `127.0.0.1`；绑定 `0.0.0.0` 时必须设置 token
+- 访问安全：默认仅监听 `127.0.0.1`；绑定 `0.0.0.0` 时须设置 token，或显式设置 `WEB_NO_AUTH=1` 关闭鉴权
 
 ## 部署方式一：Docker（推荐）
 
@@ -39,6 +39,8 @@ sudo docker compose up -d --build
 也可在 DSM「Container Manager → 项目 → 新建 → 从现有 docker-compose.yml 导入」。容器需开启高权限执行（`privileged: true`），以读写 `/dev` 与 `/sys/class/hwmon`。
 
 访问：`http://<NAS_IP>:8788?token=<你设置的token>`（浏览器会记住 token）。
+
+**免 token 访问**：在 `docker-compose.yml` 中设 `WEB_TOKEN: ""` 且增加 `WEB_NO_AUTH: "1"`，重建容器后直接访问 `http://<NAS_IP>:8788`。仅限可信局域网——任何人都能改风扇与配置；未设 `WEB_NO_AUTH=1` 且 token 为空时程序会拒绝启动。
 
 温度采集默认走 `/sys/class/hwmon` + `smartctl`（自动识别 `/dev/sd*` 与群晖 `/dev/sata*`）。部分机型的 DSM 原生采集器 `synouserdata_hw_monitor` 依赖宿主机动态库，容器内无法直接运行，此时自动使用 hwmon / SMART 数据，不影响监控与调速。
 
@@ -64,7 +66,7 @@ sudo sh /volume1/docker/syno-fan-monitor/start.sh          # start|stop|restart|
 访问方式：
 - 默认仅 NAS 本机：`http://127.0.0.1:8788`
 - SSH 隧道（推荐，不改配置）：本地执行 `ssh -L 8788:127.0.0.1:8788 <用户>@<NAS_IP>`，浏览器打开 `http://127.0.0.1:8788`
-- 局域网直连：在 `config.json` 将 `web.host` 改为 `"0.0.0.0"` 并设 `web.token`，重启服务后访问 `http://<NAS_IP>:8788?token=<token>`；DSM 防火墙需放行 8788
+- 局域网直连：在 `config.json` 将 `web.host` 改为 `"0.0.0.0"` 并设 `web.token`；免 token 则设 `WEB_NO_AUTH=1` 且 token 留空。重启服务后访问 `http://<NAS_IP>:8788`（有 token 时加 `?token=<token>`）；DSM 防火墙需放行 8788
 
 ## 配置
 
@@ -73,20 +75,20 @@ sudo sh /volume1/docker/syno-fan-monitor/start.sh          # start|stop|restart|
 | 配置项 | 默认值 | 说明 |
 |---|---|---|
 | `web.host` / `web.port` | `127.0.0.1` / `8788` | 监听地址与端口 |
-| `web.token` | 空 | 访问令牌；绑定 `0.0.0.0` 时必填 |
+| `web.token` | 空 | 访问令牌；绑定 `0.0.0.0` 时与 `WEB_NO_AUTH=1` 二选一 |
 | `interval_sec` | `10` | 采集间隔（秒，最小 2） |
 | `control.backend` | `auto` | `auto` / `pwm` / `dsm_mode` / `monitor_only` |
 | `control.source` | `max` | 控制温度来源：`max`（综合最高）/ `cpu` / `disk` |
 | `control.pwm_paths` | `[]` | 手动指定 PWM 文件路径，留空则自动探测 |
 | `control.pwm_min` / `pwm_max` | `40` / `255` | PWM 占空比映射范围 |
-| `control.curve` | `35→25, 45→40, 55→65, 65→100` | 温度(℃) → 风扇(%) 折线控制点 |
+| `control.curve` | `35→20, 50→35, 65→50, 80→100` | 温度(℃) → 风扇(%) 折线控制点 |
 | `control.hysteresis_c` | `2.0` | 迟滞温度，防止频繁调速 |
 | `control.min_hold_sec` | `30` | 最小切换间隔；达到曲线最高温度时忽略 |
 | `control.dsm_mode_command` | 空 | 自定义档位切换命令模板，用 `{mode}` 占位 |
 | `control.allow_system_conf_edit` | `false` | 是否允许改写 `/etc/synoinfo.conf` |
 | `alerts.*_warn_c` / `*_crit_c` | CPU `70/85`，硬盘 `45/55` | 告警阈值 |
 
-Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOKEN`、`INTERVAL_SEC`、`CONTROL_BACKEND`、`CONTROL_SOURCE`、`PWM_PATHS`（逗号分隔）、`SYNOINFO`、`SYNO_COLLECTOR`、`HWMON_ROOT`、`RPM_JSON`。其中 `WEB_TOKEN` 仅内存生效，不写回 `config.json`。
+Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOKEN`、`WEB_NO_AUTH`、`INTERVAL_SEC`、`CONTROL_BACKEND`、`CONTROL_SOURCE`、`PWM_PATHS`（逗号分隔）、`SYNOINFO`、`SYNO_COLLECTOR`、`HWMON_ROOT`、`RPM_JSON`。其中 `WEB_TOKEN` 仅内存生效，不写回 `config.json`；`WEB_NO_AUTH=1` 时清空 token 并关闭鉴权。
 
 ## HTTP API
 

@@ -81,6 +81,10 @@ def deep_merge(base, patch):
     return result
 
 
+def env_flag(name):
+    return os.environ.get(name, "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def apply_env(cfg):
     """Allow Docker/compose to configure without editing config.json."""
     web = cfg.setdefault("web", {})
@@ -89,7 +93,9 @@ def apply_env(cfg):
         web["host"] = os.environ["WEB_HOST"]
     if os.environ.get("WEB_PORT"):
         web["port"] = int(os.environ["WEB_PORT"])
-    if os.environ.get("WEB_TOKEN"):
+    if env_flag("WEB_NO_AUTH"):
+        web["token"] = ""
+    elif os.environ.get("WEB_TOKEN"):
         web["token"] = os.environ["WEB_TOKEN"]
     if os.environ.get("INTERVAL_SEC"):
         cfg["interval_sec"] = int(os.environ["INTERVAL_SEC"])
@@ -105,7 +111,7 @@ def apply_env(cfg):
 def save_config(cfg):
     to_save = copy.deepcopy(cfg)
     env_token = os.environ.get("WEB_TOKEN")
-    if env_token and to_save.get("web", {}).get("token") == env_token:
+    if env_flag("WEB_NO_AUTH") or (env_token and to_save.get("web", {}).get("token") == env_token):
         to_save["web"]["token"] = ""
     save_json(CONFIG_PATH, to_save)
 
@@ -337,12 +343,16 @@ def main():
     web = MONITOR.config.get("web", {})
     host = web.get("host", "127.0.0.1")
     port = int(web.get("port", 8788))
-    if host in ("0.0.0.0", "::") and not web.get("token"):
-        log("ERROR", "监听全部网卡时必须设置 web.token，已拒绝启动")
-        raise SystemExit("Set web.token before binding to 0.0.0.0")
+    no_auth = env_flag("WEB_NO_AUTH")
+    if host in ("0.0.0.0", "::") and not web.get("token") and not no_auth:
+        log("ERROR", "监听全部网卡时必须设置 web.token 或 WEB_NO_AUTH=1，已拒绝启动")
+        raise SystemExit("Set web.token or WEB_NO_AUTH=1 before binding to 0.0.0.0")
     MONITOR.start()
     SERVER = ThreadingHTTPServer((host, port), Handler)
-    log("INFO", "Web 仪表盘已启动: http://%s:%d" % ("127.0.0.1" if host in ("0.0.0.0", "::") else host, port))
+    log("INFO", "Web 仪表盘已启动: http://%s:%d%s" % (
+        "127.0.0.1" if host in ("0.0.0.0", "::") else host, port,
+        " (无鉴权模式，仅可信局域网使用)" if no_auth else ""
+    ))
     print("syno-fan-monitor running at http://%s:%d" % (host, port), flush=True)
 
     def handle_signal(signum, frame):
