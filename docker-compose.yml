@@ -10,6 +10,8 @@ services:
       WEB_HOST: "0.0.0.0"
       WEB_PORT: "8788"
       WEB_TOKEN: "CHANGE_ME_TO_A_STRONG_TOKEN"   # 必改；绑定 0.0.0.0 时为空会拒绝启动
+      # 免 token 访问：将 WEB_TOKEN 置空并取消下一行注释（仅限可信局域网）
+      # WEB_NO_AUTH: "1"
       INTERVAL_SEC: "10"
       # 以下两项仅在启用 allow_system_conf_edit（改 DSM 风扇档位）时生效
       SYNOINFO: "/host/etc/synoinfo.conf"
