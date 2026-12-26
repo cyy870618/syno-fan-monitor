@@ -2,7 +2,7 @@
 
 <p align="center"><img src="assets/logo.svg" width="96" alt="syno-fan-monitor logo"></p>
 
-<p align="center"><a href="http://192.168.31.177:8788">实时界面预览</a> · <a href="assets/logo-preview.html">Logo 预览</a> · <a href="preview-demo.html">模拟数据预览</a></p>
+<p align="center"><a href="https://cyy870618.github.io/syno-fan-monitor/preview-demo.html">界面预览（模拟数据）</a> · <a href="https://cyy870618.github.io/syno-fan-monitor/assets/logo-preview.html">Logo 预览</a></p>
 
 群晖 NAS CPU / 系统 / 硬盘温度监控与风扇调速应用。Python 3 标准库实现，零第三方依赖，支持 Docker 与原生部署。
 
@@ -113,9 +113,11 @@ Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOK
 
 ## 界面预览
 
-- 实时界面（局域网 NAS）：[http://192.168.31.177:8788](http://192.168.31.177:8788)
-- Logo 多尺寸预览：[assets/logo-preview.html](assets/logo-preview.html)
-- 模拟数据交互预览：[preview-demo.html](preview-demo.html)（不连接 NAS，正式部署不会用到该文件）
+- 在线预览（GitHub Pages，纯静态模拟数据，不连接 NAS、无真实控制能力）：[https://cyy870618.github.io/syno-fan-monitor/preview-demo.html](https://cyy870618.github.io/syno-fan-monitor/preview-demo.html)
+- Logo 多尺寸预览：[https://cyy870618.github.io/syno-fan-monitor/assets/logo-preview.html](https://cyy870618.github.io/syno-fan-monitor/assets/logo-preview.html)
+- 本地仓库文件：`preview-demo.html`、`assets/logo-preview.html`
+
+真实部署后的服务地址为 `http://<NAS_IP>:8788`，属于局域网控制接口，请勿写入公开仓库或分享给他人；建议启用 `WEB_TOKEN` 鉴权。
 
 ## 文件结构
 
