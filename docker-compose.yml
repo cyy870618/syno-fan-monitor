@@ -1,0 +1,27 @@
+services:
+  syno-fan-monitor:
+    build: .
+    container_name: syno-fan-monitor
+    restart: unless-stopped
+    privileged: true
+    ports:
+      - "8788:8788"
+    environment:
+      WEB_HOST: "0.0.0.0"
+      WEB_PORT: "8788"
+      WEB_TOKEN: "CHANGE_ME_TO_A_STRONG_TOKEN"   # 必改；绑定 0.0.0.0 时为空会拒绝启动
+      INTERVAL_SEC: "10"
+      # 以下两项仅在启用 allow_system_conf_edit（改 DSM 风扇档位）时生效
+      SYNOINFO: "/host/etc/synoinfo.conf"
+      # 若需读取 DSM 原生温度/RPM，取消下面两行注释（DSM 7 支持，部分机型返回空）
+      # SYNO_COLLECTOR: "/host/usr/syno/bin/user.data.collector/synouserdata_hw_monitor"
+      # CONTROL_BACKEND: "pwm"    # 留空 auto：有可写 pwm 则精确调速，否则降级 DSM 档位
+    volumes:
+      - ./config.json:/app/config.json
+      - ./data:/app/data
+      - /dev:/dev
+      - /sys/class/hwmon:/sys/class/hwmon
+      # 默认只读；若要允许 modify /etc/synoinfo.conf（allow_system_conf_edit），需去掉 :ro
+      - /etc/synoinfo.conf:/host/etc/synoinfo.conf:ro
+      # 取消注释以启用 DSM 原生遥测采集（目录不存在会导致 Docker 自动创建空目录）
+      # - /usr/syno/bin/user.data.collector:/host/usr/syno/bin/user.data.collector:ro

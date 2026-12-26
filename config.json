@@ -1,0 +1,48 @@
+{
+  "web": {
+    "host": "127.0.0.1",
+    "port": 8788,
+    "token": ""
+  },
+  "interval_sec": 10,
+  "history_max_points": 360,
+  "control": {
+    "backend": "auto",
+    "source": "max",
+    "pwm_paths": [],
+    "pwm_min": 40,
+    "pwm_max": 255,
+    "hysteresis_c": 2.0,
+    "min_hold_sec": 30,
+    "curve": [
+      {
+        "temp": 35,
+        "pct": 25
+      },
+      {
+        "temp": 45,
+        "pct": 40
+      },
+      {
+        "temp": 55,
+        "pct": 65
+      },
+      {
+        "temp": 65,
+        "pct": 100
+      }
+    ],
+    "mode_thresholds": {
+      "quiet_max_c": 45,
+      "cool_max_c": 58
+    },
+    "dsm_mode_command": "",
+    "allow_system_conf_edit": false
+  },
+  "alerts": {
+    "cpu_warn_c": 70,
+    "cpu_crit_c": 85,
+    "disk_warn_c": 45,
+    "disk_crit_c": 55
+  }
+}
