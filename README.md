@@ -1,5 +1,7 @@
 # syno-fan-monitor
 
+<p align="center"><img src="assets/logo.svg" width="96" alt="syno-fan-monitor logo"></p>
+
 群晖 NAS CPU / 系统 / 硬盘温度监控与风扇调速应用。Python 3 标准库实现，零第三方依赖，支持 Docker 与原生部署。
 
 ## 重要前提
