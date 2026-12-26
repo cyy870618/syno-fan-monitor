@@ -27,16 +27,18 @@
 
 ## 部署方式一：Docker（推荐）
 
-1. 将本项目放到共享文件夹，例如 `/volume1/docker/syno-fan-monitor`
+1. 将 `docker-compose.yml`（及按需 `config.json`）放到共享文件夹，例如 `/volume1/docker/syno-fan-monitor`
 2. 编辑 `docker-compose.yml`，将 `WEB_TOKEN` 改为强密码
-3. 启动：
+3. 启动（直接拉取 GHCR 预构建镜像 `ghcr.io/cyy870618/syno-fan-monitor:latest`，支持 amd64 / arm64，无需本地构建或安装 Python）：
 
 ```bash
 cd /volume1/docker/syno-fan-monitor
-sudo docker compose up -d --build
+sudo docker compose up -d
 ```
 
 也可在 DSM「Container Manager → 项目 → 新建 → 从现有 docker-compose.yml 导入」。容器需开启高权限执行（`privileged: true`），以读写 `/dev` 与 `/sys/class/hwmon`。
+
+若需修改源码后本地构建：在 compose 中注释 `image` 行、取消 `build: .` 注释，并执行 `sudo docker compose up -d --build`。
 
 访问：`http://<NAS_IP>:8788?token=<你设置的token>`（浏览器会记住 token）。
 

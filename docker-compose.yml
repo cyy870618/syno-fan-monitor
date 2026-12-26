@@ -1,6 +1,8 @@
 services:
   syno-fan-monitor:
-    build: .
+    image: ghcr.io/cyy870618/syno-fan-monitor:latest
+    # 需要本地改源码构建时：注释上面 image 行，取消下面 build 行注释
+    # build: .
     container_name: syno-fan-monitor
     restart: unless-stopped
     privileged: true
