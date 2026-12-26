@@ -2,6 +2,8 @@
 
 <p align="center"><img src="assets/logo.svg" width="96" alt="syno-fan-monitor logo"></p>
 
+<p align="center"><a href="http://192.168.31.177:8788">实时界面预览</a> · <a href="assets/logo-preview.html">Logo 预览</a> · <a href="preview-demo.html">模拟数据预览</a></p>
+
 群晖 NAS CPU / 系统 / 硬盘温度监控与风扇调速应用。Python 3 标准库实现，零第三方依赖，支持 Docker 与原生部署。
 
 ## 重要前提
@@ -111,7 +113,9 @@ Docker 环境变量可覆盖上述常用项：`WEB_HOST`、`WEB_PORT`、`WEB_TOK
 
 ## 界面预览
 
-直接浏览器打开 `preview-demo.html` 可查看带模拟数据的可交互界面（不连接 NAS，正式部署不会用到该文件）。
+- 实时界面（局域网 NAS）：[http://192.168.31.177:8788](http://192.168.31.177:8788)
+- Logo 多尺寸预览：[assets/logo-preview.html](assets/logo-preview.html)
+- 模拟数据交互预览：[preview-demo.html](preview-demo.html)（不连接 NAS，正式部署不会用到该文件）
 
 ## 文件结构
 
@@ -122,6 +126,8 @@ collector.py           温度与风扇 RPM 采集
 fanctl.py              温控曲线与 PWM / DSM 后端
 config.json            默认配置
 static/index.html      Web 仪表盘
+static/favicon.svg     浏览器标签图标
+assets/                logo 与多尺寸预览页
 preview-demo.html      模拟数据预览页
 Dockerfile / docker-compose.yml / .dockerignore
 install.sh / start.sh  原生部署与启停脚本
