@@ -6,7 +6,7 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY *.py config.json ./
-COPY static/index.html ./static/index.html
+COPY static/ ./static/
 RUN mkdir -p /app/data
 
 ENV PYTHONUNBUFFERED=1 \
